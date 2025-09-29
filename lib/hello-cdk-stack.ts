@@ -1,16 +1,28 @@
-import * as cdk from 'aws-cdk-lib';
+import { Stack, StackProps } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-// import * as sqs from 'aws-cdk-lib/aws-sqs';
+import { NewsBucket } from './constructs/bucket';
+import { NewsQueues } from './constructs/queues';
+import { NewsTable } from './constructs/dynamodb';
+import { NewsLambdas } from './constructs/lambdas';
+import { Monitoring } from './constructs/monitering';
 
-export class HelloCdkStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+export class HelloCdkStack extends Stack {
+  constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
-    // The code that defines your stack goes here
+    const bucket = new NewsBucket(this, 'NewsBucket').bucket;
+    const { mainQueue, dlqQueue } = new NewsQueues(this, 'NewsQueues');
+    const table = new NewsTable(this, 'NewsTable').table;
 
-    // example resource
-    // const queue = new sqs.Queue(this, 'HelloCdkQueue', {
-    //   visibilityTimeout: cdk.Duration.seconds(300)
-    // });
+    const lambdas = new NewsLambdas(this, 'NewsLambdas', {
+      bucket,
+      mainQueue,
+      table,
+    });
+
+    new Monitoring(this, 'Monitoring', {
+      dlqQueue,
+      r2Lambda: lambdas.r2Lambda,
+    });
   }
 }
